@@ -61,11 +61,6 @@ class TextRequest(BaseModel):
     target_language: Optional[str] = "en"
     language: Optional[str] = "en"
 
-def get_whisper():
-    global _whisper_model
-    if _whisper_model is None:
-        _whisper_model = whisper.load_model(WHISPER_MODEL_NAME)
-    return _whisper_model
 
 def get_sentiment():
     global _sentiment_pipeline
