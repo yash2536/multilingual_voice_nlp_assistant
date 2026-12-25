@@ -1,4 +1,5 @@
 import os
+import json
 import tempfile
 from pathlib import Path
 from typing import Optional
@@ -187,42 +188,92 @@ def translate(request: TextRequest):
 @app.post("/api/sentiment")
 def sentiment(request: TextRequest):
     try:
-        result = get_sentiment()(request.text[:5000], truncation=True)[0]
+        client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+        completion = client.chat.completions.create(
+            model="openai/gpt-oss-120b",
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "Analyze the sentiment of the given text. "
+                        "Return only valid JSON with these fields: "
+                        "label (positive, negative, or neutral) "
+                        "and score (confidence between 0 and 1)."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": request.text[:5000]
+                }
+            ],
+            temperature=0
+        )
+
+        result = json.loads(
+            completion.choices[0].message.content.strip()
+        )
+
         return {
             "label": result["label"].lower(),
             "score": round(float(result["score"]), 4),
-            "model": "lxyuan/distilbert-base-multilingual-cased-sentiments-student",
+            "model": "groq"
         }
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Sentiment analysis failed: {exc}")
 
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Sentiment analysis failed: {exc}"
+        )
 @app.post("/api/summarize")
 def summarize(request: TextRequest):
-    original = request.text.strip()
-    if len(original.split()) < 25:
-        raise HTTPException(status_code=400, detail="Please provide at least 25 words to summarize.")
     try:
-        # DistilBART is English-focused: translate to English, summarize, then translate back.
-        english = translate_text(original, "en")
-        words = len(english.split())
-        max_len = max(25, min(130, int(words * 0.55)))
-        min_len = max(10, min(45, int(max_len * 0.45)))
-        summary_en = get_summarizer()(
-            english[:10000],
-            max_length=max_len,
-            min_length=min_len,
-            do_sample=False,
-            truncation=True,
-        )[0]["summary_text"]
-        source_language = request.language or "en"
-        # Translate the English summary back to the selected/source language.
-        summary = summary_en if source_language == "en" else translate_text(summary_en, source_language)
-        return {"summary": summary, "summary_english": summary_en}
+        if not os.getenv("GROQ_API_KEY"):
+            raise HTTPException(
+                status_code=500,
+                detail="Groq API key is missing"
+            )
+
+        client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+        completion = client.chat.completions.create(
+            model="openai/gpt-oss-120b",
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a professional summarization assistant. "
+                        "Summarize the provided text clearly and accurately. "
+                        "Write the summary in the requested language. "
+                        "Return only the summary."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Target language: {request.language or 'en'}\n"
+                        f"Text: {request.text}"
+                    )
+                }
+            ],
+            temperature=0
+        )
+
+        summary = completion.choices[0].message.content.strip()
+
+        return {
+            "summary": summary,
+            "summary_english": summary
+        }
+
     except HTTPException:
         raise
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Summarization failed: {exc}")
 
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Summarization failed: {exc}"
+        )
 @app.post("/api/tts")
 def text_to_speech(request: TextRequest):
     language = request.language or "en"
