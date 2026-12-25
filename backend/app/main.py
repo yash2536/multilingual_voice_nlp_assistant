@@ -140,35 +140,48 @@ def languages():
 async def transcribe_audio(file: UploadFile = File(...)):
     allowed = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".mp4", ".mpeg", ".mpga", ".flac"}
     suffix = Path(file.filename or "audio.webm").suffix.lower()
+
     if suffix not in allowed:
         raise HTTPException(status_code=400, detail="Unsupported audio format.")
+
     content = await file.read()
+
     if not content:
         raise HTTPException(status_code=400, detail="The uploaded audio file is empty.")
+
     if len(content) > MAX_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"File exceeds {MAX_UPLOAD_MB} MB limit.")
 
-    temp_path = None
     try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
-            temp.write(content)
-            temp_path = temp.name
-        result = get_whisper().transcribe(temp_path, fp16=False)
+        api_key = os.getenv("GROQ_API_KEY")
+        if not api_key:
+            raise HTTPException(status_code=500, detail="Groq API key is missing.")
+
+        client = Groq(api_key=api_key)
+
+        result = client.audio.transcriptions.create(
+            file=(file.filename or "recording.webm", content),
+            model="whisper-large-v3-turbo",
+            response_format="verbose_json"
+        )
+
         return {
-            "text": result.get("text", "").strip(),
-            "language": result.get("language", "unknown"),
+            "text": result.text.strip(),
+            "language": getattr(result, "language", "unknown"),
             "segments": [
-                {"start": s.get("start"), "end": s.get("end"), "text": s.get("text", "").strip()}
-                for s in result.get("segments", [])
-            ],
+                {
+                    "start": s.start,
+                    "end": s.end,
+                    "text": s.text.strip()
+                }
+                for s in (getattr(result, "segments", None) or [])
+            ]
         }
+
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Transcription failed: {exc}")
-    finally:
-        if temp_path and os.path.exists(temp_path):
-            os.remove(temp_path)
 
 @app.post("/api/translate")
 def translate(request: TextRequest):
