@@ -35,8 +35,7 @@ app.add_middleware(
 )
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "20"))
 
-# Lazy-loaded models avoid a long wait when the API server starts.
-_whisper_model = None
+
 
 LANGUAGES = [
     {"code": "en", "name": "English"},
