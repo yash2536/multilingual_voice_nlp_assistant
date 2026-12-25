@@ -13,7 +13,6 @@ from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 from gtts import gTTS
 from pydantic import BaseModel, Field
-from transformers import pipeline
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -40,8 +39,6 @@ MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "20"))
 
 # Lazy-loaded models avoid a long wait when the API server starts.
 _whisper_model = None
-_sentiment_pipeline = None
-_summarizer_pipeline = None
 
 LANGUAGES = [
     {"code": "en", "name": "English"},
