@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
-import whisper
+
 import requests
 from groq import Groq
 from fastapi import FastAPI, File, HTTPException, UploadFile
