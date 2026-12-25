@@ -8,3 +8,4 @@ sentencepiece==0.2.0
 deep-translator==1.11.4
 gTTS==2.5.4
 python-dotenv==1.1.0
+groq
