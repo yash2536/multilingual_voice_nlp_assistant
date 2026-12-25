@@ -91,27 +91,39 @@ def get_summarizer():
 
 def translate_text(text: str, target: str, source: str = "auto") -> str:
     try:
-        if source == "auto":
-            source = "en"
+        api_key = os.getenv("GROQ_API_KEY")
 
-        url = "https://api.mymemory.translated.net/get"
+        if not api_key:
+            raise HTTPException(
+                status_code=500,
+                detail="Groq API key is missing"
+            )
 
-        response = requests.get(
-            url,
-            params={
-                "q": text,
-                "langpair": f"{source}|{target}"
-            },
-            timeout=20
+        client = Groq(api_key=api_key)
+
+        completion = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a professional translator. "
+                        "Translate the user's text into the requested "
+                        "language. Return only the translated text."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": f"Target language code: {target}\nText: {text}"
+                }
+            ],
+            temperature=0
         )
 
-        response.raise_for_status()
-        data = response.json()
+        return completion.choices[0].message.content.strip()
 
-        if data.get("responseStatus") != 200:
-            raise Exception(data.get("responseDetails", "Translation failed"))
-
-        return data["responseData"]["translatedText"]
+    except HTTPException:
+        raise
 
     except Exception as exc:
         raise HTTPException(
@@ -119,6 +131,9 @@ def translate_text(text: str, target: str, source: str = "auto") -> str:
             detail=f"Translation service failed: {exc}"
         )
 
+
+@app.get("/")
+def root():
 @app.get("/")
 def root():
     return {"message": "Multilingual Voice-to-Text + NLP Assistant API", "docs": "/docs"}
