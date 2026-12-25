@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional
 
 import whisper
-from deep_translator import MyMemoryTranslator
+import requests
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
