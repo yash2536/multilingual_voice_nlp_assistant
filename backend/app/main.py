@@ -61,23 +61,7 @@ class TextRequest(BaseModel):
     language: Optional[str] = "en"
 
 
-def get_sentiment():
-    global _sentiment_pipeline
-    if _sentiment_pipeline is None:
-        _sentiment_pipeline = pipeline(
-            "sentiment-analysis",
-            model="lxyuan/distilbert-base-multilingual-cased-sentiments-student",
-        )
-    return _sentiment_pipeline
 
-def get_summarizer():
-    global _summarizer_pipeline
-    if _summarizer_pipeline is None:
-        _summarizer_pipeline = pipeline(
-            "summarization",
-            model="sshleifer/distilbart-cnn-12-6",
-        )
-    return _summarizer_pipeline
 
 def translate_text(text: str, target: str, source: str = "auto") -> str:
     try:
@@ -126,10 +110,9 @@ def translate_text(text: str, target: str, source: str = "auto") -> str:
 @app.get("/")
 def root():
     return {"message": "Multilingual Voice-to-Text + NLP Assistant API", "docs": "/docs"}
-
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "whisper_model": WHISPER_MODEL_NAME}
+    return {"status": "ok", "transcription": "Groq"}
 
 @app.get("/api/languages")
 def languages():
@@ -169,9 +152,9 @@ async def transcribe_audio(file: UploadFile = File(...)):
             "language": getattr(result, "language", "unknown"),
             "segments": [
                 {
-                    "start": s.start,
-                    "end": s.end,
-                    "text": s.text.strip()
+                    "start": s.get("start"),
+                    "end": s.get("end"),
+                    "text": s.get("text", "").strip()
                 }
                 for s in (getattr(result, "segments", None) or [])
             ]
