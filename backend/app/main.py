@@ -93,10 +93,24 @@ def translate_text(text: str, target: str, source: str = "auto") -> str:
         if source == "auto":
             source = "en"
 
-        return MyMemoryTranslator(
-            source=source,
-            target=target
-        ).translate(text)
+        url = "https://api.mymemory.translated.net/get"
+
+        response = requests.get(
+            url,
+            params={
+                "q": text,
+                "langpair": f"{source}|{target}"
+            },
+            timeout=20
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        if data.get("responseStatus") != 200:
+            raise Exception(data.get("responseDetails", "Translation failed"))
+
+        return data["responseData"]["translatedText"]
 
     except Exception as exc:
         raise HTTPException(
