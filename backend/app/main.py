@@ -132,8 +132,7 @@ def translate_text(text: str, target: str, source: str = "auto") -> str:
         )
 
 
-@app.get("/")
-def root():
+
 @app.get("/")
 def root():
     return {"message": "Multilingual Voice-to-Text + NLP Assistant API", "docs": "/docs"}
