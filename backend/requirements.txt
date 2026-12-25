@@ -1,8 +1,6 @@
 fastapi==0.115.12
 uvicorn[standard]==0.34.2
 python-multipart==0.0.20
-
-transformers==4.51.3
 torch
 sentencepiece==0.2.0
 deep-translator==1.11.4
