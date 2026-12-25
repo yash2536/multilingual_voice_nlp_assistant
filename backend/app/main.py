@@ -90,9 +90,19 @@ def get_summarizer():
 
 def translate_text(text: str, target: str, source: str = "auto") -> str:
     try:
-        return GoogleTranslator(source=source, target=target).translate(text)
+        if source == "auto":
+            source = "en"
+
+        return MyMemoryTranslator(
+            source=source,
+            target=target
+        ).translate(text)
+
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Translation service failed: {exc}")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Translation service failed: {exc}"
+        )
 
 @app.get("/")
 def root():
