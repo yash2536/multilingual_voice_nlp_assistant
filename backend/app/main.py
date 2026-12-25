@@ -5,6 +5,7 @@ from typing import Optional
 
 import whisper
 import requests
+from groq import Groq
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
